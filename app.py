@@ -13,16 +13,19 @@ def get_weather(city: str) -> str:
     return f"The weather in {city} is sunny and 25°C."
 
 model = init_chat_model(
-    "groq:llama-3.3-70b-versatile",
+    "groq:qwen/qwen3-32b",
     temperature=0
-).bind_tools([get_weather])
-
-agent = create_agent(
-    model=model,
-    tools=[get_weather],
-    system_prompt="Use the weather tool whenever someone asks about weather."
 )
+model = model.bind_tools([get_weather])
 
-response = agent.invoke({"messages": [{"role": "user", "content": "What is the weather in Tokyo?"}]})
-print(response)
-print(response["messages"][-1].content)
+
+messages = [{"role": "user", "content": "what is the weather in tokyo?"}]
+response = model.invoke(messages)
+messages.append(response)
+
+for tool_call in response.tool_calls:
+    tool_result = get_weather.invoke(tool_call)
+    messages.append(tool_result)
+
+final_response = model.invoke(messages)
+print(final_response.text)
