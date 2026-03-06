@@ -1,127 +1,93 @@
-# Basic LangChain Agent (Weather Tool)
+# 🤖 AI Code Fixer Agent
 
-A minimal example of building an **LLM agent using LangChain** that can call a tool to answer a question.
-The agent uses a simple weather tool and decides when to call it based on the user query.
+A beginner-friendly project to learn how AI agents work using **LangChain**. The agent automatically reads a buggy Python file, fixes it, and saves the corrected code back to disk.
 
-This project is meant as a **learning example for tool calling and agents in LangChain**.
-
----
-
-## Overview
-
-This script demonstrates:
-
-* Creating a **tool** using LangChain
-* Initializing a **chat model**
-* Building a **basic agent**
-* Allowing the agent to **call tools when needed**
-
-In this example, the agent calls a weather tool to answer a question about the weather in a city.
+> Built for learning purposes — covers core concepts like tools, agents, and LLMs.
 
 ---
 
-## Tech Stack
+## 🧠 How It Works
 
-* Python
-* LangChain
-* Groq LLM API
-* python-dotenv
-
-The model used:
-
-* llama-3.3-70b-versatile via Groq
+1. Agent calls `read_file` to read the buggy file
+2. LLM figures out what's wrong and fixes it
+3. Agent calls `write_file` to save the corrected code
 
 ---
 
-## Project Structure
+## 🛠️ Tools
 
-```
-.
-├── main.py
-├── .env
-└── README.md
-```
+- `read_file(filepath)` — reads a file and returns its contents
+- `write_file(filepath, content)` — overwrites the file with fixed code
 
 ---
 
-## Setup
+## 📝 Code
 
-### 1. Clone the repository
+```python
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
-```
-git clone https://github.com/your-username/langchain-weather-agent.git
-cd langchain-weather-agent
-```
+from langchain_core.tools import tool
+from langchain.chat_models import init_chat_model
+from langchain.agents import create_agent
 
-### 2. Install dependencies
+@tool
+def read_file(filepath: str) -> str:
+    """Read and return the contents of a file at the given filepath."""
+    with open(filepath, "r") as f:
+        return f.read()
 
-```
-pip install langchain langchain-groq python-dotenv
-```
+@tool
+def write_file(filepath: str, content: str) -> str:
+    """Write content to a file at the given filepath, overwriting it completely."""
+    with open(filepath, "w") as f:
+        f.write(content)
+    return f"Successfully wrote to {filepath}"
 
-### 3. Add environment variables
+tools = [read_file, write_file]
 
-Create a `.env` file:
+model = init_chat_model("groq:qwen/qwen3-32b", temperature=0)
 
-```
-GROQ_API_KEY=your_api_key_here
-```
+agent = create_agent(
+    model,
+    tools,
+    system_prompt=(
+        "You are a helpful coding assistant. "
+        "When asked to fix code in a file: "
+        "1. Use read_file to read the file's current content. "
+        "2. Fix the code. "
+        "3. Use write_file to save the corrected code back to the same file. "
+        "Do not add explanations inside the file — only write valid code."
+    )
+)
 
----
-
-## Running the Project
-
-Run the script:
-
-```
-python main.py
-```
-
-Example query used in the script:
-
-```
-What is the weather in Tokyo?
-```
-
-Example output:
-
-```
-The weather in Tokyo is sunny and 25°C.
+if __name__ == "__main__":
+    result = agent.invoke({
+        "messages": [{"role": "user", "content": "Fix the code in test.py so it works correctly."}]
+    })
+    print("\n agent response:", result["messages"][-1].content)
 ```
 
 ---
 
-## How It Works
+## 📸 Demo
 
-1. A **weather tool** is defined using `@tool`.
-2. A **chat model** is initialized using Groq.
-3. The tool is **bound to the model**.
-4. An **agent** is created that can decide when to use the tool.
-5. The agent receives a user query and calls the weather tool if needed.
+### ❌ Incorrect Code
+![Incorrect Code](images/incorrect.png)
 
----
+### 🤖 Agent Response
+![Agent Response](images/agentresponse.png)
 
-## Purpose
-
-This project is part of my learning process exploring:
-
-* LLM agents
-* Tool calling
-* LangChain workflows
+### ✅ Fixed Code
+![Fixed Code](images/correctcode.png)
 
 ---
 
-## Future Improvements
+## 🚀 Setup
 
-Possible extensions:
-
-* Connect to a real weather API
-* Add multiple tools
-* Add conversation memory
-* Build a simple API or UI
-
----
-
-## License
-
-MIT
+```bash
+uv add -r requirements.txt
+# add GROQ_API_KEY to .env
+uv run python app.py
+```
